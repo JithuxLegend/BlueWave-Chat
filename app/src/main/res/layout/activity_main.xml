@@ -52,6 +52,16 @@
                 android:orientation="horizontal">
 
                 <TextView
+                    android:id="@+id/topInviteShortcutBtn"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_white_pill"
+                    android:gravity="center"
+                    android:text="➕"
+                    android:textSize="15sp" />
+
+                <TextView
                     android:id="@+id/topQrShortcutBtn"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
@@ -76,7 +86,7 @@
                         android:id="@+id/userProfileAvatar"
                         android:layout_width="38dp"
                         android:layout_height="38dp"
-                        android:scaleType="centerCrop" />
+                        android:scaleType="fitXY" />
                 </LinearLayout>
             </LinearLayout>
         </RelativeLayout>
@@ -145,7 +155,7 @@
                 android:background="@drawable/bg_black_pill"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="5dp"
-                android:text="🔒 AES + 500MB"
+                android:text="🔒 AES Shield"
                 android:textColor="#FFFFFF"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -202,7 +212,7 @@
             android:background="@drawable/bg_white_pill"
             android:gravity="center"
             android:padding="16dp"
-            android:text="No active chat phones nearby.\nTap your Story circle above to post a Note/Photo, or tap 'Scan Radar →'."
+            android:text="No active chat phones nearby.\nTap '+' to invite friends, tap your Story circle to post, or tap 'Scan Radar →'."
             android:textColor="#64748B"
             android:textSize="12sp"
             android:visibility="gone" />
@@ -217,7 +227,7 @@
             android:scrollbars="none" />
     </LinearLayout>
 
-    <!-- ==================== PAGE 2: MILITARY TACTICAL MAP RADAR + LIVE ANALYTIC RF ==================== -->
+    <!-- ==================== PAGE 2: MILITARY TACTICAL MAP RADAR ==================== -->
     <LinearLayout
         android:id="@+id/pageRadarContainer"
         android:layout_width="match_parent"
@@ -289,7 +299,6 @@
             </LinearLayout>
         </RelativeLayout>
 
-        <!-- Military Tactical Map Card Behind Radar + Live Analytic RF -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -309,7 +318,6 @@
                     android:layout_width="182dp"
                     android:layout_height="182dp" />
 
-                <!-- Live Updating Military Telemetry Panel -->
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -442,7 +450,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- ==================== PAGE 3: INSTAGRAM 3-COLUMN GRID FEED (IMG-5) ==================== -->
+    <!-- ==================== PAGE 3: INSTAGRAM 3-COLUMN GRID FEED ==================== -->
     <LinearLayout
         android:id="@+id/pageFeedContainer"
         android:layout_width="match_parent"
@@ -465,14 +473,14 @@
                 android:id="@+id/feedProfileAvatar"
                 android:layout_width="74dp"
                 android:layout_height="74dp"
-                android:scaleType="centerCrop" />
+                android:scaleType="fitXY" />
 
             <TextView
                 android:id="@+id/feedProfileName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="Luna Breeze"
+                android:text="Jade River"
                 android:textColor="#0F172A"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -486,7 +494,7 @@
                 android:maxWidth="280dp"
                 android:paddingHorizontal="14dp"
                 android:paddingVertical="5dp"
-                android:text="💭 Feeling wavey today!"
+                android:text="💭 Online &amp; Ready ✨"
                 android:textColor="#0369A1"
                 android:textSize="12sp" />
 
@@ -536,7 +544,6 @@
             android:textSize="12.5sp"
             android:textStyle="bold" />
 
-        <!-- Instagram-Style 3-Column Photo Grid -->
         <GridView
             android:id="@+id/profilePostsGridView"
             android:layout_width="match_parent"
@@ -549,7 +556,7 @@
             android:verticalSpacing="6dp" />
     </LinearLayout>
 
-    <!-- ==================== PAGE 4: SETTINGS & THEMES ==================== -->
+    <!-- ==================== PAGE 4: SETTINGS & ACTIVITY (IMG-5) ==================== -->
     <ScrollView
         android:id="@+id/pageSettingsContainer"
         android:layout_width="match_parent"
@@ -570,11 +577,12 @@
                 android:id="@+id/settingsTitleText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Settings"
+                android:text="Settings and activity"
                 android:textColor="#0F172A"
-                android:textSize="24sp"
+                android:textSize="23sp"
                 android:textStyle="bold" />
 
+            <!-- Profile Card -->
             <LinearLayout
                 android:id="@+id/settingsProfileCard"
                 android:layout_width="match_parent"
@@ -591,7 +599,7 @@
                     android:id="@+id/settingsAvatarPreview"
                     android:layout_width="52dp"
                     android:layout_height="52dp"
-                    android:scaleType="centerCrop" />
+                    android:scaleType="fitXY" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -604,7 +612,7 @@
                         android:id="@+id/settingsDisplayNameText"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Luna Breeze"
+                        android:text="Jade River"
                         android:textColor="#0F172A"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -613,7 +621,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Tap to choose from 10 avatars or 24 names"
+                        android:text="Tap to edit profile avatar &amp; nickname"
                         android:textColor="#2563EB"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -625,6 +633,88 @@
                     android:text="›"
                     android:textColor="#64748B"
                     android:textSize="24sp" />
+            </LinearLayout>
+
+            <!-- How Others Can Interact With You & Invite Friends (IMG-5) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_white_pill"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="How others can interact with you"
+                    android:textColor="#64748B"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/rowMsgStoryReplies"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
+                    android:text="💬  Messages and story replies  •  Everyone  ›"
+                    android:textColor="#0F172A"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/rowTagsMentions"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:gravity="center_vertical"
+                    android:text="＠  Tags and mentions  •  Allow all  ›"
+                    android:textColor="#0F172A"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/rowCommentsControl"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:gravity="center_vertical"
+                    android:text="🗨️  Comments &amp; Hidden Words filter  ›"
+                    android:textColor="#0F172A"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/rowSharingControl"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:gravity="center_vertical"
+                    android:text="🔁  Sharing &amp; Story Reshare  •  Enabled  ›"
+                    android:textColor="#0F172A"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/rowInviteFriends"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="4dp"
+                    android:background="#E0F2FE"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="12dp"
+                    android:text="👥  Follow and invite friends (Share Invite Link)  ›"
+                    android:textColor="#0369A1"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <Switch
+                    android:id="@+id/switchShowLikeCounts"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:checked="true"
+                    android:text="Show like &amp; share counts on posts"
+                    android:textColor="#0F172A"
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <!-- 6 App Themes -->
@@ -735,7 +825,7 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Security & Privacy -->
+            <!-- Transfer & Calling Channel (Clean label without 500MB inside pill) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -747,57 +837,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="🛡️ Radio Signal Security &amp; Media Guard"
-                    android:textColor="#0F172A"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <Switch
-                    android:id="@+id/switchRfEncryption"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:checked="true"
-                    android:text="AES-256 RF Encryption &amp; Packet Guard"
-                    android:textColor="#0F172A"
-                    android:textSize="13sp" />
-
-                <Switch
-                    android:id="@+id/switchStrictMediaScan"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:checked="true"
-                    android:text="Verify JPEG/MP4/M4A file headers"
-                    android:textColor="#0F172A"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/btnPrivacyPolicy"
-                    android:layout_width="match_parent"
-                    android:layout_height="38dp"
-                    android:layout_marginTop="10dp"
-                    android:background="#E0F2FE"
-                    android:gravity="center"
-                    android:text="📜  Privacy &amp; Radio Security Policy"
-                    android:textColor="#0369A1"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <!-- Transfer & Range -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_white_pill"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Transfer &amp; Calling Channel (Up to 500 MB)"
+                    android:text="Transfer &amp; Calling Channel"
                     android:textColor="#0F172A"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -829,7 +869,7 @@
                         android:layout_weight="1"
                         android:background="@drawable/bg_white_pill"
                         android:gravity="center"
-                        android:text="Internet / Hybrid 500MB"
+                        android:text="Internet / Hybrid"
                         android:textColor="#0F172A"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -869,7 +909,7 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Auto-Delete & Wallpaper -->
+            <!-- Auto-Delete Chat Timer (Off, 1H, 24H, 3 Days, 5 Days) & Wallpaper -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -901,31 +941,64 @@
                         android:gravity="center"
                         android:text="Off"
                         android:textColor="#FFFFFF"
-                        android:textSize="12sp"
+                        android:textSize="11.5sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/timer1hBtn"
                         android:layout_width="0dp"
                         android:layout_height="36dp"
-                        android:layout_marginStart="6dp"
+                        android:layout_marginStart="5dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_white_pill"
                         android:gravity="center"
                         android:text="1 Hour"
                         android:textColor="#0F172A"
-                        android:textSize="12sp"
+                        android:textSize="11.5sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/timer24hBtn"
                         android:layout_width="0dp"
                         android:layout_height="36dp"
-                        android:layout_marginStart="6dp"
+                        android:layout_marginStart="5dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_white_pill"
                         android:gravity="center"
                         android:text="24 Hours"
+                        android:textColor="#0F172A"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/timer3dBtn"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_white_pill"
+                        android:gravity="center"
+                        android:text="3 Days"
+                        android:textColor="#0F172A"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/timer5dBtn"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_white_pill"
+                        android:gravity="center"
+                        android:text="5 Days"
                         android:textColor="#0F172A"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -986,7 +1059,7 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Quick Pair & Controls -->
+            <!-- Security & Privacy -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -995,10 +1068,39 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🛡️ Radio Signal Security &amp; Media Guard"
+                    android:textColor="#0F172A"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <Switch
+                    android:id="@+id/switchRfEncryption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:checked="true"
+                    android:text="AES-256 RF Encryption &amp; Packet Guard"
+                    android:textColor="#0F172A"
+                    android:textSize="13sp" />
+
+                <Switch
+                    android:id="@+id/switchStrictMediaScan"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:checked="true"
+                    android:text="Verify JPEG/MP4/M4A file headers"
+                    android:textColor="#0F172A"
+                    android:textSize="13sp" />
+
                 <Switch
                     android:id="@+id/switchAutoAccept"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
                     android:checked="true"
                     android:text="Auto-accept incoming peer connections"
                     android:textColor="#334155"
@@ -1015,10 +1117,22 @@
                     android:textSize="13sp" />
 
                 <TextView
+                    android:id="@+id/btnPrivacyPolicy"
+                    android:layout_width="match_parent"
+                    android:layout_height="38dp"
+                    android:layout_marginTop="10dp"
+                    android:background="#E0F2FE"
+                    android:gravity="center"
+                    android:text="📜  Privacy &amp; Radio Security Policy"
+                    android:textColor="#0369A1"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
                     android:id="@+id/btnQuickPairQr"
                     android:layout_width="match_parent"
                     android:layout_height="40dp"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="8dp"
                     android:background="#E0F2FE"
                     android:gravity="center"
                     android:text="📲  QR Quick Pair &amp; Camera Scanner"
@@ -1055,7 +1169,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Version 2.1.0 (Build 61)  •  Tactical Mesh + Social Grid"
+                    android:text="Version 2.2.0 (Build 63)  •  Social Hybrid Mesh"
                     android:textColor="#475569"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -1144,5 +1258,3 @@
     </LinearLayout>
 
 </RelativeLayout>
-
-             
