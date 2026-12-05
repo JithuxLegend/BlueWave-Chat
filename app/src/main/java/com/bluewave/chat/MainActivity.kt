@@ -239,7 +239,7 @@ class MainActivity : AppCompatActivity() {
                 findViewById<EditText>(R.id.searchPeersInput)?.requestFocus()
             }
 
-            // Radar & Live Analytic RF Telemetry Hook
+            // Radar & Live Telemetry
             radarSonarView = findViewById(R.id.radarSonarView)
             scanButton = findViewById(R.id.scanButton)
             statusSubtitle = findViewById(R.id.statusSubtitle)
@@ -286,7 +286,7 @@ class MainActivity : AppCompatActivity() {
                 if (isActivelyScanning) stopBluetoothScan() else startBluetoothScan()
             }
 
-            // Profile & Auto-Centered Img-7 Avatars
+            // Profile & Avatars
             userProfileAvatar = findViewById(R.id.userProfileAvatar)
             settingsAvatarPreview = findViewById(R.id.settingsAvatarPreview)
             feedProfileAvatar = findViewById(R.id.feedProfileAvatar)
@@ -298,8 +298,9 @@ class MainActivity : AppCompatActivity() {
             findViewById<View>(R.id.profileAvatarBtn)?.setOnClickListener { showProfileAndAvatarDialog() }
             findViewById<View>(R.id.settingsProfileCard)?.setOnClickListener { showProfileAndAvatarDialog() }
             findViewById<View>(R.id.topQrShortcutBtn)?.setOnClickListener { showQuickPairCard() }
+            findViewById<View>(R.id.topInviteShortcutBtn)?.setOnClickListener { shareInviteFriendLink() }
 
-            // Instagram-Style 3-Column Photo Grid Feed
+            // 3-Column Photo Grid Feed
             val gridView = findViewById<GridView>(R.id.profilePostsGridView)
             feedGridAdapter = FeedGridAdapter(this, feedPosts)
             gridView?.adapter = feedGridAdapter
@@ -315,7 +316,6 @@ class MainActivity : AppCompatActivity() {
                 showPostNoteDialog()
             }
 
-            // Search Filter
             findViewById<EditText>(R.id.searchPeersInput)?.addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -359,7 +359,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ==================== AUTO-BOUNDING-BOX EXACT IMG-7 AVATAR FITTER ====================
+    // ==================== UNIFORM AVATAR SLICER ====================
 
     private fun getExactImg7Avatar(index: Int): Bitmap {
         val idx = index.coerceIn(0, 9)
@@ -367,7 +367,7 @@ class MainActivity : AppCompatActivity() {
 
         val sheet = cachedAvatarSheet
         if (sheet == null) {
-            val fallback = Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888)
+            val fallback = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888)
             fallback.eraseColor(0xFFBAE6FD.toInt())
             return fallback
         }
@@ -379,7 +379,6 @@ class MainActivity : AppCompatActivity() {
         val startX = col * cellW
         val startY = row * cellH
 
-        // Scan non-white pixels inside the cell to detect the exact circle bounds!
         var minX = startX + cellW
         var maxX = startX
         var minY = startY + cellH
@@ -412,12 +411,708 @@ class MainActivity : AppCompatActivity() {
             Bitmap.createBitmap(sheet, startX, startY, cellW, cellH)
         }
 
-        val circular = getCircularBitmap(cropped)
+        val standardized = Bitmap.createScaledBitmap(cropped, 200, 200, true)
+        val circular = getCircularBitmap(standardized)
         centeredAvatarCache[idx] = circular
         return circular
     }
 
-    // ==================== SHAPED STORY/NOTE POPUP & MULTI-LINE QUOTE NOTES ====================
+    // ==================== SHAPED EDIT PROFILE DIALOG (ALL 10 AVATARS UNIFORM SIZE) ====================
+
+    private fun showProfileAndAvatarDialog() {
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val currentName = prefs.getString("nickname", RANDOM_NICKNAMES[1]) ?: RANDOM_NICKNAMES[1]
+        var selectedAvatarIdx = prefs.getInt("cartoon_avatar_index", 0)
+
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(44, 34, 44, 30)
+            background = GradientDrawable().apply {
+                setColor(0xFFFFFFFF.toInt())
+                cornerRadius = 56f
+            }
+        }
+
+        // Top Live Preview Avatar + Title
+        val topHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, 20)
+        }
+        val livePreviewImg = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(124, 124)
+            scaleType = ImageView.ScaleType.FIT_XY
+            setImageBitmap(getExactImg7Avatar(selectedAvatarIdx))
+        }
+        val headerTexts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 0, 0, 0)
+        }
+        val titleTv = TextView(this).apply {
+            text = "Customize Profile"
+            textSize = 19f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(0xFF0F172A.toInt())
+        }
+        val subTv = TextView(this).apply {
+            text = "Pick an avatar or upload your photo"
+            textSize = 12f
+            setTextColor(0xFF64748B.toInt())
+        }
+        headerTexts.addView(titleTv)
+        headerTexts.addView(subTv)
+        topHeader.addView(livePreviewImg)
+        topHeader.addView(headerTexts)
+        card.addView(topHeader)
+
+        // Pill Nickname Box + Dice Randomizer
+        val namePill = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(24, 8, 12, 8)
+            background = GradientDrawable().apply {
+                setColor(0xFFF1F5F9.toInt())
+                cornerRadius = 36f
+            }
+        }
+        val nameInput = EditText(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            background = null
+            setText(currentName)
+            textSize = 15f
+            setTextColor(0xFF0F172A.toInt())
+            hint = "Enter nickname"
+        }
+        val randomBtn = TextView(this).apply {
+            text = "🎲 Random"
+            textSize = 12f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(0xFFFFFFFF.toInt())
+            setBackgroundResource(R.drawable.bg_black_pill)
+            setPadding(26, 14, 26, 14)
+            setOnClickListener {
+                val cur = nameInput.text.toString()
+                nameInput.setText(RANDOM_NICKNAMES.filter { it != cur }.random())
+            }
+        }
+        namePill.addView(nameInput)
+        namePill.addView(randomBtn)
+        card.addView(namePill)
+
+        val avatarTitle = TextView(this).apply {
+            text = "Character Avatars (Swipe left/right)"
+            textSize = 12.5f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(0xFF475569.toInt())
+            setPadding(4, 22, 0, 10)
+        }
+        card.addView(avatarTitle)
+
+        // Uniform 5x2 Avatar Grid where every single avatar has identical 136x136 dimensions
+        val hScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val gridCols = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val labels = listOf("Alex", "Maya", "Ryan", "Clara", "Liam", "Nina", "Noah", "Ella", "Owen", "Zoe")
+
+        for (col in 0 until 5) {
+            val colBox = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(164, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }
+            for (rowOffset in listOf(0, 5)) {
+                val idx = col + rowOffset
+                val itemBox = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    setPadding(8, 8, 8, 8)
+                    isClickable = true
+                    isFocusable = true
+                }
+                val img = ImageView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(132, 132)
+                    scaleType = ImageView.ScaleType.FIT_XY
+                    setImageBitmap(getExactImg7Avatar(idx))
+                }
+                val txt = TextView(this).apply {
+                    text = labels[idx]
+                    textSize = 11.5f
+                    gravity = Gravity.CENTER
+                    setTextColor(0xFF0F172A.toInt())
+                    setPadding(0, 4, 0, 0)
+                }
+                itemBox.addView(img)
+                itemBox.addView(txt)
+                itemBox.setOnClickListener {
+                    selectedAvatarIdx = idx
+                    livePreviewImg.setImageBitmap(getExactImg7Avatar(idx))
+                    prefs.edit()
+                        .putInt("cartoon_avatar_index", idx)
+                        .remove("custom_avatar_path")
+                        .apply()
+                    loadSavedProfile()
+                }
+                colBox.addView(itemBox)
+            }
+            gridCols.addView(colBox)
+        }
+        hScroll.addView(gridCols)
+        card.addView(hScroll)
+
+        // Bottom Shaped Action Pills
+        lateinit var dialog: AlertDialog
+        val btnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, 22, 0, 0)
+        }
+        val galleryBtn = TextView(this).apply {
+            text = "🖼️ Gallery Photo"
+            textSize = 13f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(0xFF0369A1.toInt())
+            background = GradientDrawable().apply {
+                setColor(0xFFE0F2FE.toInt())
+                cornerRadius = 36f
+            }
+            gravity = Gravity.CENTER
+            setPadding(28, 18, 28, 18)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                setMargins(0, 0, 10, 0)
+            }
+            setOnClickListener {
+                val newName = nameInput.text.toString().trim().ifEmpty { RANDOM_NICKNAMES.random() }
+                prefs.edit().putString("nickname", newName).apply()
+                dialog.dismiss()
+                pickAvatarPhotoLauncher.launch("image/*")
+            }
+        }
+        val saveBtn = TextView(this).apply {
+            text = "✓ Save Profile"
+            textSize = 13f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(0xFFFFFFFF.toInt())
+            setBackgroundResource(R.drawable.bg_black_pill)
+            gravity = Gravity.CENTER
+            setPadding(28, 18, 28, 18)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                setMargins(10, 0, 0, 0)
+            }
+            setOnClickListener {
+                val newName = nameInput.text.toString().trim().ifEmpty { RANDOM_NICKNAMES.random() }
+                prefs.edit().putString("nickname", newName).apply()
+                loadSavedProfile()
+                dialog.dismiss()
+            }
+        }
+        btnRow.addView(galleryBtn)
+        btnRow.addView(saveBtn)
+        card.addView(btnRow)
+
+        dialog = AlertDialog.Builder(this).setView(card).create()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
+    }
+
+    // ==================== INSTAGRAM FULL-SIZE VIEWER (IMG-4 BADGES, TRASH ICON & COMMENT SHEET) ====================
+
+    private fun openFullScreenPostViewer(position: Int) {
+        if (position !in feedPosts.indices) return
+        val post = feedPosts[position]
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val showLikes = prefs.getBoolean("show_like_counts", true)
+        val hiddenWords = (prefs.getString("hidden_words", "") ?: "")
+            .split(",")
+            .map { it.trim().lowercase() }
+            .filter { it.isNotEmpty() }
+
+        val remainingMs = (post.expiresAtMs - System.currentTimeMillis()).coerceAtLeast(0L)
+        val daysLeft = remainingMs / (24L * 60L * 60L * 1000L)
+        val hoursLeft = (remainingMs / (60L * 60L * 1000L)) % 24L
+
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(34, 28, 34, 26)
+            background = GradientDrawable().apply {
+                setColor(0xFFFFFFFF.toInt())
+                cornerRadius = 56f
+            }
+        }
+
+        lateinit var viewerDialog: AlertDialog
+
+        // Header: Author + Countdown Pill + Trash Icon Button (replaces "DELETE FOR BOTH" text)
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, 14)
+        }
+        val authorTv = TextView(this).apply {
+            text = post.authorName
+            textSize = 16f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(0xFF0F172A.toInt())
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val timerBadge = TextView(this).apply {
+            text = "⏳ ${daysLeft}d ${hoursLeft}h"
+            textSize = 11f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(0xFF0369A1.toInt())
+            background = GradientDrawable().apply {
+                setColor(0xFFE0F2FE.toInt())
+                cornerRadius = 24f
+            }
+            setPadding(16, 8, 16, 8)
+        }
+        val deleteIconBtn = TextView(this).apply {
+            text = "🗑️"
+            textSize = 16f
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor(0xFFFEE2E2.toInt())
+                cornerRadius = 28f
+            }
+            setPadding(18, 8, 18, 8)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(12, 0, 0, 0) }
+            setOnClickListener {
+                File(post.imagePath).delete()
+                feedPosts.removeAt(position)
+                persist7DayPosts()
+                feedGridAdapter.notifyDataSetChanged()
+                viewerDialog.dismiss()
+            }
+        }
+        header.addView(authorTv)
+        header.addView(timerBadge)
+        header.addView(deleteIconBtn)
+
+        // Full Uncropped Photo
+        val fullImg = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            adjustViewBounds = true
+            maxHeight = 760
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setImageBitmap(BitmapFactory.decodeFile(post.imagePath))
+        }
+
+        val capTv = TextView(this).apply {
+            text = post.caption
+            textSize = 14f
+            setTextColor(0xFF1E293B.toInt())
+            setPadding(4, 14, 4, 12)
+        }
+
+        // IMG-4 Inspired Coral-Red Heart & Comment Pill Row
+        val actionBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 4, 0, 6)
+        }
+
+        fun formatLikeText(): String {
+            val heart = if (post.isLiked) "♥" else "♡"
+            return if (showLikes) "$heart  ${post.likeCount}" else heart
+        }
+
+        val heartPill = TextView(this).apply {
+            text = formatLikeText()
+            textSize = 14f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(if (post.isLiked) 0xFFFFFFFF.toInt() else 0xFFEF4444.toInt())
+            background = GradientDrawable().apply {
+                setColor(if (post.isLiked) 0xFFEF4444.toInt() else 0xFFFEE2E2.toInt())
+                cornerRadius = 32f
+            }
+            setPadding(26, 12, 26, 12)
+            setOnClickListener {
+                post.isLiked = !post.isLiked
+                post.likeCount = if (post.isLiked) post.likeCount + 1 else (post.likeCount - 1).coerceAtLeast(0)
+                text = formatLikeText()
+                setTextColor(if (post.isLiked) 0xFFFFFFFF.toInt() else 0xFFEF4444.toInt())
+                background = GradientDrawable().apply {
+                    setColor(if (post.isLiked) 0xFFEF4444.toInt() else 0xFFFEE2E2.toInt())
+                    cornerRadius = 32f
+                }
+                persist7DayPosts()
+                feedGridAdapter.notifyDataSetChanged()
+            }
+        }
+
+        val commentPill = TextView(this).apply {
+            text = "💬  ${post.comments.size} Comments"
+            textSize = 13.5f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(0xFF0F172A.toInt())
+            background = GradientDrawable().apply {
+                setColor(0xFFF1F5F9.toInt())
+                cornerRadius = 32f
+            }
+            setPadding(26, 12, 26, 12)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(14, 0, 0, 0) }
+        }
+
+        val closePill = TextView(this).apply {
+            text = "✕"
+            textSize = 14f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(0xFF475569.toInt())
+            background = GradientDrawable().apply {
+                setColor(0xFFF1F5F9.toInt())
+                cornerRadius = 32f
+            }
+            setPadding(22, 12, 22, 12)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(14, 0, 0, 0) }
+            setOnClickListener { viewerDialog.dismiss() }
+        }
+
+        actionBar.addView(heartPill)
+        actionBar.addView(commentPill)
+        actionBar.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
+        actionBar.addView(closePill)
+
+        // Instagram-Style Dedicated Comment Drawer (Opens when tapping 💬 Comments!)
+        commentPill.setOnClickListener {
+            openInstagramCommentDrawer(post, hiddenWords) {
+                commentPill.text = "💬  ${post.comments.size} Comments"
+            }
+        }
+
+        card.addView(header)
+        card.addView(fullImg)
+        card.addView(capTv)
+        card.addView(actionBar)
+
+        viewerDialog = AlertDialog.Builder(this).setView(card).create()
+        viewerDialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        viewerDialog.show()
+    }
+
+    private fun openInstagramCommentDrawer(
+        post: FeedPost,
+        hiddenWords: List<String>,
+        onCountUpdated: () -> Unit
+    ) {
+        val drawer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(36, 28, 36, 24)
+            background = GradientDrawable().apply {
+                setColor(0xFFFFFFFF.toInt())
+                cornerRadius = 52f
+            }
+        }
+
+        val title = TextView(this).apply {
+            text = "Comments (${post.comments.size})"
+            textSize = 17f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(0xFF0F172A.toInt())
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 16)
+        }
+
+        val commentsContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        fun rebuildCommentList() {
+            commentsContainer.removeAllViews()
+            val visible = post.comments.filter { line ->
+                hiddenWords.none { bad -> line.lowercase().contains(bad) }
+            }
+            if (visible.isEmpty()) {
+                commentsContainer.addView(TextView(this).apply {
+                    text = "No comments yet. Start the conversation!"
+                    textSize = 13f
+                    setTextColor(0xFF94A3B8.toInt())
+                    gravity = Gravity.CENTER
+                    setPadding(0, 24, 0, 24)
+                })
+            } else {
+                for (c in visible) {
+                    val bubble = TextView(this).apply {
+                        text = c
+                        textSize = 13.5f
+                        setTextColor(0xFF0F172A.toInt())
+                        background = GradientDrawable().apply {
+                            setColor(0xFFF8FAFC.toInt())
+                            cornerRadius = 28f
+                        }
+                        setPadding(22, 14, 22, 14)
+                        layoutParams = LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT
+                        ).apply { setMargins(0, 0, 0, 10) }
+                    }
+                    commentsContainer.addView(bubble)
+                }
+            }
+        }
+        rebuildCommentList()
+
+        val listScroll = ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 420)
+            addView(commentsContainer)
+        }
+
+        // Emoji & GIF Chips inside Comment Box
+        val chipScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val chipRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, 12, 0, 10)
+        }
+        val commentInput = EditText(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            background = null
+            hint = "Add a comment..."
+            textSize = 14f
+        }
+
+        fun postNewComment(raw: String) {
+            val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val me = prefs.getString("nickname", "User") ?: "User"
+            post.comments.add("$me: $raw")
+            persist7DayPosts()
+            title.text = "Comments (${post.comments.size})"
+            rebuildCommentList()
+            onCountUpdated()
+        }
+
+        val chips = listOf("❤️", "🔥", "😍", "👏", "😂", "[GIF: 🎉 Party]", "[GIF: 🌊 Wave]", "[GIF: 🚀 Lit]")
+        for (item in chips) {
+            val pill = TextView(this).apply {
+                text = item
+                textSize = 12f
+                setTextColor(0xFF0369A1.toInt())
+                background = GradientDrawable().apply {
+                    setColor(0xFFE0F2FE.toInt())
+                    cornerRadius = 24f
+                }
+                setPadding(18, 10, 18, 10)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { setMargins(0, 0, 8, 0) }
+                setOnClickListener {
+                    if (item.startsWith("[GIF:")) postNewComment(item) else commentInput.append(item)
+                }
+            }
+            chipRow.addView(pill)
+        }
+        chipScroll.addView(chipRow)
+
+        val inputBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(22, 8, 10, 8)
+            background = GradientDrawable().apply {
+                setColor(0xFFF1F5F9.toInt())
+                cornerRadius = 36f
+            }
+        }
+        val sendBtn = TextView(this).apply {
+            text = "Post"
+            textSize = 13f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(0xFFFFFFFF.toInt())
+            setBackgroundResource(R.drawable.bg_black_pill)
+            setPadding(28, 14, 28, 14)
+            setOnClickListener {
+                val txt = commentInput.text.toString().trim()
+                if (txt.isNotEmpty()) {
+                    postNewComment(txt)
+                    commentInput.setText("")
+                }
+            }
+        }
+        inputBar.addView(commentInput)
+        inputBar.addView(sendBtn)
+
+        drawer.addView(title)
+        drawer.addView(listScroll)
+        drawer.addView(chipScroll)
+        drawer.addView(inputBar)
+
+        val d = AlertDialog.Builder(this).setView(drawer).create()
+        d.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        d.show()
+    }
+
+    // ==================== SOCIAL INTERACTIONS & INVITE FRIENDS (IMG-5) ====================
+
+    @SuppressLint("MissingPermission")
+    private fun shareInviteFriendLink() {
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val nick = prefs.getString("nickname", "Jade River") ?: "Jade River"
+        val devName = bluetoothAdapter?.name ?: Build.MODEL
+        val inviteText = "Hey! Join me on BlueWave Chat for encrypted offline & hybrid messaging, stories, and HD calls.\n\n" +
+            "My Profile: $nick\nPeer Device ID: $devName"
+
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Join me on BlueWave Chat")
+            putExtra(Intent.EXTRA_TEXT, inviteText)
+        }
+        startActivity(Intent.createChooser(sendIntent, "Invite Friends via"))
+    }
+
+    private fun setupSettingsControls(prefs: android.content.SharedPreferences) {
+        // IMG-5 Social Interaction Controls
+        val rowReplies = findViewById<TextView>(R.id.rowMsgStoryReplies)
+        val rowTags = findViewById<TextView>(R.id.rowTagsMentions)
+        val rowComments = findViewById<TextView>(R.id.rowCommentsControl)
+        val rowSharing = findViewById<TextView>(R.id.rowSharingControl)
+        val rowInvite = findViewById<TextView>(R.id.rowInviteFriends)
+        val swLikes = findViewById<Switch>(R.id.switchShowLikeCounts)
+
+        rowReplies?.setOnClickListener {
+            val opts = arrayOf("Everyone", "Connected Peers Only", "Off")
+            AlertDialog.Builder(this).setTitle("Messages and story replies")
+                .setItems(opts) { _, w ->
+                    prefs.edit().putString("perm_replies", opts[w]).apply()
+                    rowReplies.text = "💬  Messages and story replies  •  ${opts[w]}  ›"
+                }.show()
+        }
+
+        rowTags?.setOnClickListener {
+            val opts = arrayOf("Allow all", "Friends only", "Don't allow")
+            AlertDialog.Builder(this).setTitle("Tags and mentions")
+                .setItems(opts) { _, w ->
+                    prefs.edit().putString("perm_tags", opts[w]).apply()
+                    rowTags.text = "＠  Tags and mentions  •  ${opts[w]}  ›"
+                }.show()
+        }
+
+        rowComments?.setOnClickListener {
+            val input = EditText(this).apply {
+                setText(prefs.getString("hidden_words", ""))
+                hint = "Comma-separated hidden words (e.g. spam, fake)"
+            }
+            AlertDialog.Builder(this)
+                .setTitle("Hidden Words Filter")
+                .setMessage("Comments containing these words will be hidden automatically:")
+                .setView(input)
+                .setPositiveButton("Save") { _, _ ->
+                    prefs.edit().putString("hidden_words", input.text.toString()).apply()
+                    Toast.makeText(this, "Comment filter updated", Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
+
+        rowSharing?.setOnClickListener {
+            val opts = arrayOf("Enabled", "Disabled")
+            AlertDialog.Builder(this).setTitle("Story & Post Sharing")
+                .setItems(opts) { _, w ->
+                    prefs.edit().putString("perm_sharing", opts[w]).apply()
+                    rowSharing.text = "🔁  Sharing & Story Reshare  •  ${opts[w]}  ›"
+                }.show()
+        }
+
+        rowInvite?.setOnClickListener { shareInviteFriendLink() }
+
+        swLikes?.isChecked = prefs.getBoolean("show_like_counts", true)
+        swLikes?.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean("show_like_counts", checked).apply()
+        }
+
+        // 6 Themes
+        findViewById<TextView>(R.id.themePastelBtn)?.setOnClickListener { applyAppTheme("PASTEL", true) }
+        findViewById<TextView>(R.id.themeMintBtn)?.setOnClickListener { applyAppTheme("MINT", true) }
+        findViewById<TextView>(R.id.themeTelegramBtn)?.setOnClickListener { applyAppTheme("TELEGRAM", true) }
+        findViewById<TextView>(R.id.themeWhiteBtn)?.setOnClickListener { applyAppTheme("WHITE", true) }
+        findViewById<TextView>(R.id.themeMochaBtn)?.setOnClickListener { applyAppTheme("MOCHA", true) }
+        findViewById<TextView>(R.id.themeDarkBtn)?.setOnClickListener { applyAppTheme("DARK", true) }
+
+        findViewById<View>(R.id.btnPrivacyPolicy)?.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("Privacy & Radio Security Policy")
+                .setMessage(
+                    "1. Zero Cloud Tracking: Peer chats and 7-day profile posts stay under your control.\n\n" +
+                    "2. AES-256 Signal Protection: Radio packets are encrypted and checksum-verified.\n\n" +
+                    "3. Media Header Guard: Incoming images, videos, and audio files are verified before decoding and never auto-saved to your public gallery."
+                )
+                .setPositiveButton("Got It", null)
+                .show()
+        }
+
+        // Transfer Channel (Clean labels: Bluetooth Offline vs Internet / Hybrid)
+        val btnBt = findViewById<TextView>(R.id.mediaViaBluetoothBtn)
+        val btnNet = findViewById<TextView>(R.id.mediaViaInternetBtn)
+        fun updateMediaChannel(mode: String) {
+            prefs.edit().putString("media_channel", mode).apply()
+            stylePillPair(mode == "BT", btnBt, btnNet)
+        }
+        updateMediaChannel(prefs.getString("media_channel", "BT") ?: "BT")
+        btnBt?.setOnClickListener { updateMediaChannel("BT") }
+        btnNet?.setOnClickListener { updateMediaChannel("NET") }
+
+        val btnStd = findViewById<TextView>(R.id.rangeStandardBtn)
+        val btnBoost = findViewById<TextView>(R.id.rangeBoostBtn)
+        fun updateRange(boost: Boolean) {
+            prefs.edit().putBoolean("signal_boost", boost).apply()
+            stylePillPair(!boost, btnStd, btnBoost)
+        }
+        updateRange(prefs.getBoolean("signal_boost", true))
+        btnStd?.setOnClickListener { updateRange(false) }
+        btnBoost?.setOnClickListener { updateRange(true) }
+
+        // Auto-Delete Timer (Off, 1H, 24H, 3 Days, 5 Days)
+        val tOff = findViewById<TextView>(R.id.timerOffBtn)
+        val t1h = findViewById<TextView>(R.id.timer1hBtn)
+        val t24h = findViewById<TextView>(R.id.timer24hBtn)
+        val t3d = findViewById<TextView>(R.id.timer3dBtn)
+        val t5d = findViewById<TextView>(R.id.timer5dBtn)
+        val allTimers = listOf("OFF" to tOff, "1H" to t1h, "24H" to t24h, "3D" to t3d, "5D" to t5d)
+
+        fun updateTimer(timer: String) {
+            prefs.edit().putString("auto_delete_timer", timer).apply()
+            for ((key, view) in allTimers) {
+                val active = key == timer
+                view?.setBackgroundResource(if (active) R.drawable.bg_black_pill else R.drawable.bg_white_pill)
+                view?.setTextColor(if (active) 0xFFFFFFFF.toInt() else 0xFF0F172A.toInt())
+            }
+        }
+        updateTimer(prefs.getString("auto_delete_timer", "OFF") ?: "OFF")
+        for ((key, view) in allTimers) {
+            view?.setOnClickListener { updateTimer(key) }
+        }
+
+        // Chat Wallpaper
+        val wPastel = findViewById<TextView>(R.id.wallPastelBtn)
+        val wOcean = findViewById<TextView>(R.id.wallOceanBtn)
+        val wDark = findViewById<TextView>(R.id.wallDarkBtn)
+        fun updateWall(wall: String) {
+            prefs.edit().putString("chat_wallpaper", wall).apply()
+            stylePillTriple(wall, "PASTEL" to wPastel, "OCEAN" to wOcean, "DARK" to wDark)
+        }
+        updateWall(prefs.getString("chat_wallpaper", "PASTEL") ?: "PASTEL")
+        wPastel?.setOnClickListener { updateWall("PASTEL") }
+        wOcean?.setOnClickListener { updateWall("OCEAN") }
+        wDark?.setOnClickListener { updateWall("DARK") }
+
+        findViewById<View>(R.id.btnQuickPairQr)?.setOnClickListener { showQuickPairCard() }
+        findViewById<View>(R.id.btnClearCache)?.setOnClickListener {
+            cacheDir.listFiles()?.forEach { it.delete() }
+            Toast.makeText(this, "Temporary cache cleared!", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<View>(R.id.btnSystemBluetooth)?.setOnClickListener {
+            startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+        }
+    }
+
+    // ==================== STORY & PHOTO STUDIO ====================
 
     private fun showStoryActionChooser() {
         val card = LinearLayout(this).apply {
@@ -486,9 +1181,7 @@ class MainActivity : AppCompatActivity() {
             pickStoryOrFeedMediaLauncher.launch("video/*")
         }
 
-        dialog = AlertDialog.Builder(this)
-            .setView(card)
-            .create()
+        dialog = AlertDialog.Builder(this).setView(card).create()
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         dialog.show()
     }
@@ -510,7 +1203,6 @@ class MainActivity : AppCompatActivity() {
             setSelection(text.length)
         }
 
-        // Quick Emoji Bar for Notes
         val emojiRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -522,9 +1214,7 @@ class MainActivity : AppCompatActivity() {
                 text = em
                 textSize = 20f
                 setPadding(14, 8, 14, 8)
-                setOnClickListener {
-                    input.append(em)
-                }
+                setOnClickListener { input.append(em) }
             }
             emojiRow.addView(btn)
         }
@@ -545,8 +1235,6 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    // ==================== FULL-SIZE PHOTO EDITOR (BRIGHTNESS, CONTRAST, SATURATION, CLARITY, CROPS) ====================
-
     private fun openFullMediaEditorBeforePosting(uri: Uri) {
         val mime = contentResolver.getType(uri) ?: "image/jpeg"
         val isVideo = mime.startsWith("video")
@@ -560,12 +1248,11 @@ class MainActivity : AppCompatActivity() {
 
         var baseBitmap: Bitmap? = null
         var editedBitmap: Bitmap? = null
-        var brightnessVal = 0f     // -100 to +100
-        var contrastVal = 1.0f     // 0.5 to 1.8
-        var saturationVal = 1.0f   // 0.0 to 2.0
-        var clarityVal = 0f        // 0 to +40 contrast/sharp boost
+        var brightnessVal = 0f
+        var contrastVal = 1.0f
+        var saturationVal = 1.0f
+        var clarityVal = 0f
 
-        // Full original image aspect ratio preserved (no default square crop!)
         val previewImg = ImageView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -615,9 +1302,7 @@ class MainActivity : AppCompatActivity() {
 
             val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(out)
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                colorFilter = ColorMatrixColorFilter(cm)
-            }
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { colorFilter = ColorMatrixColorFilter(cm) }
             canvas.drawBitmap(src, 0f, 0f, paint)
             editedBitmap = out
             previewImg.setImageBitmap(out)
@@ -645,7 +1330,6 @@ class MainActivity : AppCompatActivity() {
         box.addView(previewImg)
 
         if (!isVideo) {
-            // Rotate & Crop Aspect Pills
             val cropRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
@@ -679,7 +1363,6 @@ class MainActivity : AppCompatActivity() {
             addChip("16:9") { cropAspect(16f, 9f) }
             box.addView(cropRow)
 
-            // Sliders: Brightness, Contrast, Saturation, Clarity
             fun addSlider(name: String, max: Int, initial: Int, onChange: (Int) -> Unit) {
                 val lbl = TextView(this).apply {
                     text = name
@@ -703,27 +1386,13 @@ class MainActivity : AppCompatActivity() {
                 box.addView(sb)
             }
 
-            addSlider("☀️ Brightness", 200, 100) { p ->
-                brightnessVal = (p - 100).toFloat()
-                applyColorAdjustments()
-            }
-            addSlider("🌗 Contrast", 150, 50) { p ->
-                contrastVal = 0.5f + (p / 100f)
-                applyColorAdjustments()
-            }
-            addSlider("🎨 Saturation", 200, 100) { p ->
-                saturationVal = p / 100f
-                applyColorAdjustments()
-            }
-            addSlider("✨ Clarity", 100, 0) { p ->
-                clarityVal = p * 0.45f
-                applyColorAdjustments()
-            }
+            addSlider("☀️ Brightness", 200, 100) { p -> brightnessVal = (p - 100).toFloat(); applyColorAdjustments() }
+            addSlider("🌗 Contrast", 150, 50) { p -> contrastVal = 0.5f + (p / 100f); applyColorAdjustments() }
+            addSlider("🎨 Saturation", 200, 100) { p -> saturationVal = p / 100f; applyColorAdjustments() }
+            addSlider("✨ Clarity", 100, 0) { p -> clarityVal = p * 0.45f; applyColorAdjustments() }
         }
 
-        val captionInput = EditText(this).apply {
-            hint = "Write a caption..."
-        }
+        val captionInput = EditText(this).apply { hint = "Write a caption..." }
         box.addView(captionInput)
 
         AlertDialog.Builder(this)
@@ -744,9 +1413,7 @@ class MainActivity : AppCompatActivity() {
             val outFile = File(filesDir, "post_${System.currentTimeMillis()}.${if (isVideo) "mp4" else "jpg"}")
 
             if (!isVideo && editedBitmap != null) {
-                FileOutputStream(outFile).use { out ->
-                    editedBitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
-                }
+                FileOutputStream(outFile).use { out -> editedBitmap.compress(Bitmap.CompressFormat.JPEG, 90, out) }
             } else {
                 contentResolver.openInputStream(uri)?.use { input ->
                     FileOutputStream(outFile).use { out -> input.copyTo(out) }
@@ -768,184 +1435,6 @@ class MainActivity : AppCompatActivity() {
             refreshSocialStoriesRow()
         } catch (_: Exception) {
         }
-    }
-
-    // ==================== INSTAGRAM FULL-SIZE VIEWER (HEART LIKE, EMOJI/GIF COMMENTS & DELETE) ====================
-
-    private fun openFullScreenPostViewer(position: Int) {
-        if (position !in feedPosts.indices) return
-        val post = feedPosts[position]
-
-        val remainingMs = (post.expiresAtMs - System.currentTimeMillis()).coerceAtLeast(0L)
-        val daysLeft = remainingMs / (24L * 60L * 60L * 1000L)
-        val hoursLeft = (remainingMs / (60L * 60L * 1000L)) % 24L
-
-        val scroll = ScrollView(this)
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(36, 24, 36, 20)
-        }
-        scroll.addView(box)
-
-        // Header: Author + 7-Day Expiry Countdown
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, 14)
-        }
-        val authorTv = TextView(this).apply {
-            text = post.authorName
-            textSize = 16f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(0xFF0F172A.toInt())
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        val timerBadge = TextView(this).apply {
-            text = "⏳ ${daysLeft}d ${hoursLeft}h left"
-            textSize = 11f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(0xFF0369A1.toInt())
-            setBackgroundColor(0xFFE0F2FE.toInt())
-            setPadding(18, 8, 18, 8)
-        }
-        header.addView(authorTv)
-        header.addView(timerBadge)
-
-        // Full-Size Uncropped Image
-        val fullImg = ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-            adjustViewBounds = true
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            setImageBitmap(BitmapFactory.decodeFile(post.imagePath))
-        }
-
-        // Caption
-        val capTv = TextView(this).apply {
-            text = post.caption
-            textSize = 14f
-            setTextColor(0xFF1E293B.toInt())
-            setPadding(0, 14, 0, 12)
-        }
-
-        // Instagram Action Row: Heart Like Button + Comment Count
-        val actionRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 4, 0, 12)
-        }
-        val likeBtn = TextView(this).apply {
-            text = if (post.isLiked) "❤️  ${post.likeCount} Likes" else "🤍  ${post.likeCount} Likes"
-            textSize = 14f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(if (post.isLiked) 0xFFDC2626.toInt() else 0xFF0F172A.toInt())
-            setBackgroundColor(0xFFF1F5F9.toInt())
-            setPadding(24, 12, 24, 12)
-            setOnClickListener {
-                post.isLiked = !post.isLiked
-                post.likeCount = if (post.isLiked) post.likeCount + 1 else (post.likeCount - 1).coerceAtLeast(0)
-                text = if (post.isLiked) "❤️  ${post.likeCount} Likes" else "🤍  ${post.likeCount} Likes"
-                setTextColor(if (post.isLiked) 0xFFDC2626.toInt() else 0xFF0F172A.toInt())
-                persist7DayPosts()
-            }
-        }
-        actionRow.addView(likeBtn)
-
-        // Comments List Display
-        val commentsListTv = TextView(this).apply {
-            text = if (post.comments.isEmpty()) "No comments yet. Add an emoji or GIF!" else post.comments.joinToString("\n")
-            textSize = 13f
-            setTextColor(0xFF334155.toInt())
-            setBackgroundColor(0xFFF8FAFC.toInt())
-            setPadding(20, 16, 20, 16)
-        }
-
-        // Quick Emoji & GIF Reaction Bar for Comments
-        val reactionScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
-        val reactionRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 12, 0, 8)
-        }
-        val quickItems = listOf("❤️", "🔥", "😍", "👏", "[GIF: 🎉 Party]", "[GIF: 🌊 Wave]", "[GIF: 🚀 Boost]", "[GIF: 😂 Haha]")
-        val commentInput = EditText(this).apply {
-            hint = "Write a comment with emoji..."
-        }
-
-        fun submitComment(textToPost: String) {
-            val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val me = prefs.getString("nickname", "User") ?: "User"
-            post.comments.add("$me: $textToPost")
-            commentsListTv.text = post.comments.joinToString("\n")
-            persist7DayPosts()
-        }
-
-        for (item in quickItems) {
-            val pill = TextView(this).apply {
-                text = item
-                textSize = 12f
-                setTextColor(0xFF0369A1.toInt())
-                setBackgroundColor(0xFFE0F2FE.toInt())
-                setPadding(18, 10, 18, 10)
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { setMargins(0, 0, 10, 0) }
-                setOnClickListener {
-                    if (item.startsWith("[GIF:")) {
-                        submitComment(item)
-                    } else {
-                        commentInput.append(item)
-                    }
-                }
-            }
-            reactionRow.addView(pill)
-        }
-        reactionScroll.addView(reactionRow)
-
-        val postCommentRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        commentInput.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        val postCommentBtn = TextView(this).apply {
-            text = "Post"
-            textSize = 13f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(0xFFFFFFFF.toInt())
-            setBackgroundResource(R.drawable.bg_black_pill)
-            setPadding(28, 14, 28, 14)
-            setOnClickListener {
-                val c = commentInput.text.toString().trim()
-                if (c.isNotEmpty()) {
-                    submitComment(c)
-                    commentInput.setText("")
-                }
-            }
-        }
-        postCommentRow.addView(commentInput)
-        postCommentRow.addView(postCommentBtn)
-
-        box.addView(header)
-        box.addView(fullImg)
-        box.addView(capTv)
-        box.addView(actionRow)
-        box.addView(commentsListTv)
-        box.addView(reactionScroll)
-        box.addView(postCommentRow)
-
-        AlertDialog.Builder(this)
-            .setView(scroll)
-            .setNegativeButton("Delete for Both") { _, _ ->
-                File(post.imagePath).delete()
-                feedPosts.removeAt(position)
-                persist7DayPosts()
-                feedGridAdapter.notifyDataSetChanged()
-                Toast.makeText(this, "Post deleted from both sides", Toast.LENGTH_SHORT).show()
-            }
-            .setPositiveButton("Close", null)
-            .show()
     }
 
     private fun loadAndPrune7DayPosts() {
@@ -1010,7 +1499,7 @@ class MainActivity : AppCompatActivity() {
             .apply()
     }
 
-    // ==================== SOCIAL STORIES + MULTI-LINE QUOTE NOTES BAR ====================
+    // ==================== STORIES ROW, PROFILE & HELPERS ====================
 
     @SuppressLint("MissingPermission")
     private fun refreshSocialStoriesRow() {
@@ -1050,7 +1539,6 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { onClick() }
         }
 
-        // Full Multi-Line Wrapped Quote Note Bubble (supports 30+ characters & emojis!)
         val notePill = TextView(this).apply {
             text = noteText
             textSize = 10.5f
@@ -1104,12 +1592,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ==================== PROFILE DIALOG ====================
-
     private fun loadSavedProfile() {
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val nickname = prefs.getString("nickname", RANDOM_NICKNAMES[1]) ?: RANDOM_NICKNAMES[1]
-        val note = prefs.getString("user_status_note", "Feeling wavey today! 🌊") ?: "Feeling wavey today! 🌊"
+        val nickname = prefs.getString("nickname", RANDOM_NICKNAMES[15]) ?: RANDOM_NICKNAMES[15]
+        val note = prefs.getString("user_status_note", "Online & Ready ✨") ?: "Online & Ready ✨"
 
         settingsDisplayNameText?.text = nickname
         feedProfileName?.text = nickname
@@ -1129,115 +1615,6 @@ class MainActivity : AppCompatActivity() {
         settingsAvatarPreview?.setImageBitmap(bmp)
         feedProfileAvatar?.setImageBitmap(bmp)
         refreshSocialStoriesRow()
-    }
-
-    private fun showProfileAndAvatarDialog() {
-        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val currentName = prefs.getString("nickname", RANDOM_NICKNAMES[1]) ?: RANDOM_NICKNAMES[1]
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(40, 24, 40, 16)
-        }
-
-        val nameRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val nameInput = EditText(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            setText(currentName)
-            hint = "Enter nickname"
-        }
-        val randomBtn = TextView(this).apply {
-            text = "🎲 Random"
-            textSize = 12f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(0xFFFFFFFF.toInt())
-            setBackgroundResource(R.drawable.bg_black_pill)
-            setPadding(24, 16, 24, 16)
-            setOnClickListener {
-                val cur = nameInput.text.toString()
-                nameInput.setText(RANDOM_NICKNAMES.filter { it != cur }.random())
-            }
-        }
-        nameRow.addView(nameInput)
-        nameRow.addView(randomBtn)
-
-        val avatarTitle = TextView(this).apply {
-            text = "Select Character Avatar (Swipe to view all 10)"
-            textSize = 13f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(0xFF475569.toInt())
-            setPadding(0, 20, 0, 10)
-        }
-
-        val hScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
-        val gridCols = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val labels = listOf("Alex", "Maya", "Ryan", "Clara", "Liam", "Nina", "Noah", "Ella", "Owen", "Zoe")
-
-        for (col in 0 until 5) {
-            val colBox = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-            }
-            colBox.addView(createAvatarOptionItem(col, labels[col]))
-            colBox.addView(createAvatarOptionItem(col + 5, labels[col + 5]))
-            gridCols.addView(colBox)
-        }
-        hScroll.addView(gridCols)
-
-        container.addView(nameRow)
-        container.addView(avatarTitle)
-        container.addView(hScroll)
-
-        AlertDialog.Builder(this)
-            .setTitle("Edit Profile")
-            .setView(container)
-            .setPositiveButton("Save") { _, _ ->
-                val newName = nameInput.text.toString().trim().ifEmpty { RANDOM_NICKNAMES.random() }
-                prefs.edit().putString("nickname", newName).apply()
-                loadSavedProfile()
-            }
-            .setNeutralButton("Gallery Photo") { _, _ ->
-                val newName = nameInput.text.toString().trim().ifEmpty { RANDOM_NICKNAMES.random() }
-                prefs.edit().putString("nickname", newName).apply()
-                pickAvatarPhotoLauncher.launch("image/*")
-            }
-            .show()
-    }
-
-    private fun createAvatarOptionItem(index: Int, label: String): View {
-        val itemBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(12, 8, 12, 8)
-            isClickable = true
-            isFocusable = true
-        }
-        val img = ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(136, 136)
-            scaleType = ImageView.ScaleType.FIT_XY
-            setImageBitmap(getExactImg7Avatar(index))
-        }
-        val txt = TextView(this).apply {
-            text = label
-            textSize = 11f
-            gravity = Gravity.CENTER
-            setTextColor(0xFF0F172A.toInt())
-            setPadding(0, 4, 0, 0)
-        }
-        itemBox.addView(img)
-        itemBox.addView(txt)
-
-        itemBox.setOnClickListener {
-            getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-                .putInt("cartoon_avatar_index", index)
-                .remove("custom_avatar_path")
-                .apply()
-            loadSavedProfile()
-        }
-        return itemBox
     }
 
     private fun saveCustomAvatarFromUri(uri: Uri) {
@@ -1266,8 +1643,6 @@ class MainActivity : AppCompatActivity() {
         canvas.drawBitmap(src, null, rect, paint)
         return output
     }
-
-    // ==================== THEMES, RADAR & BLUETOOTH ====================
 
     private fun applyAppTheme(mode: String, savePref: Boolean) {
         currentThemeMode = mode
@@ -1352,84 +1727,10 @@ class MainActivity : AppCompatActivity() {
         setScanningUiState(true)
     }
 
-    private fun setupSettingsControls(prefs: android.content.SharedPreferences) {
-        findViewById<TextView>(R.id.themePastelBtn)?.setOnClickListener { applyAppTheme("PASTEL", true) }
-        findViewById<TextView>(R.id.themeMintBtn)?.setOnClickListener { applyAppTheme("MINT", true) }
-        findViewById<TextView>(R.id.themeTelegramBtn)?.setOnClickListener { applyAppTheme("TELEGRAM", true) }
-        findViewById<TextView>(R.id.themeWhiteBtn)?.setOnClickListener { applyAppTheme("WHITE", true) }
-        findViewById<TextView>(R.id.themeMochaBtn)?.setOnClickListener { applyAppTheme("MOCHA", true) }
-        findViewById<TextView>(R.id.themeDarkBtn)?.setOnClickListener { applyAppTheme("DARK", true) }
-
-        findViewById<View>(R.id.btnPrivacyPolicy)?.setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle("Privacy & Radio Security Policy")
-                .setMessage(
-                    "1. Zero Cloud Tracking: Peer chats and 7-day profile posts stay under your control.\n\n" +
-                    "2. AES-256 Signal Protection: Radio packets are encrypted and checksum-verified.\n\n" +
-                    "3. Media Header Guard: Incoming images, videos, and audio files are verified before decoding and never auto-saved to your public gallery."
-                )
-                .setPositiveButton("Got It", null)
-                .show()
-        }
-
-        val btnBt = findViewById<TextView>(R.id.mediaViaBluetoothBtn)
-        val btnNet = findViewById<TextView>(R.id.mediaViaInternetBtn)
-        fun updateMediaChannel(mode: String) {
-            prefs.edit().putString("media_channel", mode).apply()
-            stylePillPair(mode == "BT", btnBt, btnNet)
-        }
-        updateMediaChannel(prefs.getString("media_channel", "BT") ?: "BT")
-        btnBt?.setOnClickListener { updateMediaChannel("BT") }
-        btnNet?.setOnClickListener { updateMediaChannel("NET") }
-
-        val btnStd = findViewById<TextView>(R.id.rangeStandardBtn)
-        val btnBoost = findViewById<TextView>(R.id.rangeBoostBtn)
-        fun updateRange(boost: Boolean) {
-            prefs.edit().putBoolean("signal_boost", boost).apply()
-            stylePillPair(!boost, btnStd, btnBoost)
-        }
-        updateRange(prefs.getBoolean("signal_boost", true))
-        btnStd?.setOnClickListener { updateRange(false) }
-        btnBoost?.setOnClickListener { updateRange(true) }
-
-        val tOff = findViewById<TextView>(R.id.timerOffBtn)
-        val t1h = findViewById<TextView>(R.id.timer1hBtn)
-        val t24h = findViewById<TextView>(R.id.timer24hBtn)
-        fun updateTimer(timer: String) {
-            prefs.edit().putString("auto_delete_timer", timer).apply()
-            stylePillTriple(timer, "OFF" to tOff, "1H" to t1h, "24H" to t24h)
-        }
-        updateTimer(prefs.getString("auto_delete_timer", "OFF") ?: "OFF")
-        tOff?.setOnClickListener { updateTimer("OFF") }
-        t1h?.setOnClickListener { updateTimer("1H") }
-        t24h?.setOnClickListener { updateTimer("24H") }
-
-        val wPastel = findViewById<TextView>(R.id.wallPastelBtn)
-        val wOcean = findViewById<TextView>(R.id.wallOceanBtn)
-        val wDark = findViewById<TextView>(R.id.wallDarkBtn)
-        fun updateWall(wall: String) {
-            prefs.edit().putString("chat_wallpaper", wall).apply()
-            stylePillTriple(wall, "PASTEL" to wPastel, "OCEAN" to wOcean, "DARK" to wDark)
-        }
-        updateWall(prefs.getString("chat_wallpaper", "PASTEL") ?: "PASTEL")
-        wPastel?.setOnClickListener { updateWall("PASTEL") }
-        wOcean?.setOnClickListener { updateWall("OCEAN") }
-        wDark?.setOnClickListener { updateWall("DARK") }
-
-        findViewById<View>(R.id.btnQuickPairQr)?.setOnClickListener { showQuickPairCard() }
-        findViewById<View>(R.id.btnClearCache)?.setOnClickListener {
-            cacheDir.listFiles()?.forEach { it.delete() }
-            Toast.makeText(this, "Temporary cache cleared!", Toast.LENGTH_SHORT).show()
-        }
-        findViewById<View>(R.id.btnSystemBluetooth)?.setOnClickListener {
-            startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-        }
-    }
-
     @SuppressLint("MissingPermission")
     private fun showQuickPairCard() {
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val nick = prefs.getString("nickname", RANDOM_NICKNAMES[1]) ?: RANDOM_NICKNAMES[1]
+        val nick = prefs.getString("nickname", RANDOM_NICKNAMES[15]) ?: RANDOM_NICKNAMES[15]
         val deviceName = bluetoothAdapter?.name ?: Build.MODEL
 
         val box = LinearLayout(this).apply {
@@ -1689,7 +1990,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Instagram-Style 3-Column Square Photo Grid Tile Adapter
+    // Instagram 3-Column Photo Grid Adapter with IMG-4 Coral Heart Badge
     inner class FeedGridAdapter(
         context: Context,
         private val posts: List<FeedPost>
@@ -1710,17 +2011,20 @@ class MainActivity : AppCompatActivity() {
             }
 
             val badge = TextView(context).apply {
-                text = "⏳${daysLeft}d  ${if (post.isLiked) "❤️" else ""}"
+                text = if (post.isLiked) "♥ ${post.likeCount} • ${daysLeft}d" else "⏳ ${daysLeft}d"
                 textSize = 10f
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(0xFFFFFFFF.toInt())
-                setBackgroundColor(0x880F172A.toInt())
-                setPadding(10, 4, 10, 4)
+                background = GradientDrawable().apply {
+                    setColor(if (post.isLiked) 0xD9EF4444.toInt() else 0x990F172A.toInt())
+                    cornerRadius = 16f
+                }
+                setPadding(12, 4, 12, 4)
                 layoutParams = android.widget.FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     Gravity.BOTTOM or Gravity.END
-                )
+                ).apply { setMargins(0, 0, 8, 8) }
             }
 
             frame.addView(img)
@@ -1729,5 +2033,3 @@ class MainActivity : AppCompatActivity() {
         }
     }
 }
-
-   
