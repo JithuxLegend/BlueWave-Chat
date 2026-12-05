@@ -56,7 +56,7 @@ class ChatActivity : AppCompatActivity() {
 
     companion object {
         var activeSocket: BluetoothSocket? = null
-        private const val MAX_HYBRID_BYTES = 500L * 1024L * 1024L // 500 MB limit in Hybrid/Internet mode
+        private const val MAX_HYBRID_BYTES = 500L * 1024L * 1024L
     }
 
     data class ChatMessage(
@@ -149,7 +149,7 @@ class ChatActivity : AppCompatActivity() {
         val peerName = socket.remoteDevice.name ?: "Chat Peer"
         val channel = prefs.getString("media_channel", "BT") ?: "BT"
         chatPeerName.text = peerName
-        chatPeerStatus.text = if (channel == "BT") "Active • Offline RF" else "Active • Hybrid 500MB"
+        chatPeerStatus.text = if (channel == "BT") "Active • Offline RF" else "Active • Hybrid Mode"
 
         chatAdapter = ChatAdapter(messages)
         messagesRecyclerView.layoutManager = LinearLayoutManager(this).apply { stackFromEnd = true }
@@ -176,8 +176,6 @@ class ChatActivity : AppCompatActivity() {
 
         setupStreamsAndListen(socket)
     }
-
-    // ==================== VOICE & VIDEO CALLING (BLUETOOTH & INTERNET HYBRID) ====================
 
     private fun startLiveCallSession(peerName: String, isVideo: Boolean) {
         val perms = if (isVideo) {
@@ -229,8 +227,6 @@ class ChatActivity : AppCompatActivity() {
         timerHandler.postDelayed(ticker, 1000L)
     }
 
-    // ==================== CHUNKED HIGH-SPEED TRANSFER & MEDIA GUARD ====================
-
     private fun handlePickedVideoUri(uri: Uri) {
         Thread {
             try {
@@ -246,7 +242,7 @@ class ChatActivity : AppCompatActivity() {
                     runOnUiThread {
                         Toast.makeText(
                             this,
-                            if (channel == "NET") "Max file size is 500 MB" else "Switch to Internet/Hybrid in Settings for up to 500 MB files",
+                            if (channel == "NET") "Max file size is 500 MB" else "Switch to Internet/Hybrid in Settings for larger files",
                             Toast.LENGTH_LONG
                         ).show()
                     }
@@ -270,7 +266,6 @@ class ChatActivity : AppCompatActivity() {
                     }
                 }
 
-                // Stream chunks over socket
                 val msgId = UUID.randomUUID().toString()
                 BufferedInputStream(FileInputStream(savedFile), 65536).use { bis ->
                     val chunkBuf = ByteArray(49152)
@@ -285,7 +280,7 @@ class ChatActivity : AppCompatActivity() {
                 }
 
                 runOnUiThread {
-                    chatPeerStatus.text = if (channel == "BT") "Active • Offline RF" else "Active • Hybrid 500MB"
+                    chatPeerStatus.text = if (channel == "BT") "Active • Offline RF" else "Active • Hybrid Mode"
                     messages.add(ChatMessage(msgId, "Video Clip", currentTimeString(), true, "VIDEO", savedFile.absolutePath))
                     scheduleAutoDeleteIfEnabled(msgId)
                     refreshChatList()
@@ -312,6 +307,8 @@ class ChatActivity : AppCompatActivity() {
         val delayMs = when (prefs.getString("auto_delete_timer", "OFF")) {
             "1H" -> 3600_000L
             "24H" -> 86400_000L
+            "3D" -> 3L * 86400_000L
+            "5D" -> 5L * 86400_000L
             else -> 0L
         }
         if (delayMs > 0L) {
@@ -471,7 +468,7 @@ class ChatActivity : AppCompatActivity() {
     private fun showAttachmentOptions() {
         val options = arrayOf(
             "🖼️  Send Photo from Gallery",
-            "🎬  Send Video (Up to 500 MB in Hybrid Mode)",
+            "🎬  Send Video Clip",
             "🎤  Record Voice Note"
         )
         AlertDialog.Builder(this)
